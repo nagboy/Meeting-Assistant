@@ -1,110 +1,93 @@
 # Møteassistent
 
-Sanntids "second opinion"-verktøy som lytter til møter, transkriberer norsk tale, og gir kontekstuelle svar basert på dine dokumenter.
-
-```
-┌─────────────────────────────────────────────────────┐
-│  MacBook ved siden av møtet                         │
-│                                                     │
-│  ┌──────────────┐    ┌──────────────────────────┐  │
-│  │ WhisperLive  │───▶│ Claude API               │  │
-│  │ (norsk tale) │    │ + dine dokumenter        │  │
-│  │              │    │ = sanntids "second opinion"│ │
-│  └──────────────┘    └──────────────────────────┘  │
-│         ▲                       │                   │
-│         │                       ▼                   │
-│    [mikrofon]           [tekst på skjermen]        │
-└─────────────────────────────────────────────────────┘
-```
+Sanntids møteassistent som lytter, transkriberer norsk tale, og gir intelligente svar basert på dine dokumenter og Claude sin kunnskap.
 
 ## Funksjoner
 
-- **Live transkripsjon** av norsk tale via WhisperLive
-- **Automatisk spørsmålsdeteksjon** basert på pauser (2.5 sekunder stillhet)
-- **"Svar nå"-knapp** for umiddelbar respons
-- **Knowledge base** fra dine .md/.txt filer
-- **Kjører lokalt** på localhost:3000
+- 🎙️ **Live transkripsjon** av norsk tale (Web Speech API)
+- 🤖 **Intelligent assistent** med Claude Sonnet 4.5
+- 📚 **Kunnskapsbase** fra dine .md/.txt filer
+- ⚡ **Automatisk respons** etter 1.5 sek stillhet
+- 📝 **Full transkripsjon** med sammendrag-generering
+- 🔍 **Spørsmål/påstand-deteksjon** - gir svar eller korrigering
 
 ## Hurtigstart
 
-### 1. Sett opp API-nøkkel
+### 1. Klon og installer
 
 ```bash
-cd meeting-assistant/backend
+git clone https://github.com/nagboy/Meeting-Assistant.git
+cd Meeting-Assistant
+
+# Backend
+cd backend
+npm install
 cp .env.example .env
 # Rediger .env og legg til din ANTHROPIC_API_KEY
-```
 
-### 2. Legg til dokumenter
-
-Legg dine .md og .txt filer i `docs/` mappen:
-
-```bash
-mkdir -p docs
-# Kopier dine dokumenter hit
-```
-
-### 3. Start uten Docker (anbefalt for utvikling)
-
-**Terminal 1 - Backend:**
-```bash
-cd backend
+# Frontend
+cd ../frontend
 npm install
-npm run dev
 ```
 
-**Terminal 2 - Frontend:**
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-**Terminal 3 - WhisperLive (krever GPU for god ytelse):**
-```bash
-# Alternativ A: Docker (anbefalt)
-docker run -p 9090:9090 --gpus all collabora/whisperlive
-
-# Alternativ B: Lokal installasjon
-# Se https://github.com/collabora/WhisperLive
-```
-
-**Terminal 4 - Whisper-klient:**
-```bash
-cd backend
-node whisper-client.js
-```
-
-Åpne http://localhost:3000 i nettleseren.
-
-### 4. Start med Docker Compose
+### 2. Legg til dokumenter (valgfritt)
 
 ```bash
-# Sett ANTHROPIC_API_KEY
-export ANTHROPIC_API_KEY=din-nøkkel
-
-# Start alt
-docker-compose up
+# Legg .md og .txt filer i docs/ mappen
+cp dine-dokumenter.md docs/
 ```
 
-## Arkitektur
+### 3. Konfigurer assistenten (valgfritt)
+
+Rediger `docs/_config.md` for å tilpasse hvordan Claude svarer:
+- Kontekst og rolle
+- Målgruppe for svarene
+- Tone og stil
+- Spesielle instruksjoner
+
+### 4. Start
+
+```bash
+# Fra prosjektmappen
+./start.sh
+```
+
+Eller manuelt i to terminaler:
+
+```bash
+# Terminal 1 - Backend
+cd backend && npm start
+
+# Terminal 2 - Frontend
+cd frontend && npm run dev
+```
+
+Åpne http://localhost:3000
+
+## Bruk
+
+1. **Klikk mikrofon-knappen** for å starte opptak
+2. **Snakk på norsk** - teksten vises i sanntid
+3. **Vent 1.5 sek** eller klikk "Svar nå" for respons
+4. Bytt til **📝 Transkripsjon** for full logg
+5. Klikk **✨ Sammendrag** for møtereferat
+
+## Filstruktur
 
 ```
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│  Mikrofon   │────▶│ WhisperLive │────▶│   Backend   │
-│             │     │   :9090     │     │   :3001     │
-└─────────────┘     └─────────────┘     └──────┬──────┘
-                                               │
-                    ┌─────────────┐            │
-                    │  Frontend   │◀───────────┘
-                    │   :3000     │
-                    └─────────────┘
-                           │
-                           ▼
-                    ┌─────────────┐
-                    │   Claude    │
-                    │    API      │
-                    └─────────────┘
+meeting-assistant/
+├── backend/
+│   ├── server.js       # Express + WebSocket + Claude API
+│   ├── .env            # API-nøkkel
+│   └── package.json
+├── frontend/
+│   ├── src/App.jsx     # React-app
+│   └── package.json
+├── docs/               # Dine dokumenter
+│   ├── _config.md      # Assistent-konfigurasjon
+│   └── *.md/*.txt      # Kunnskapsbase
+├── start.sh            # Start begge servere
+└── README.md
 ```
 
 ## Konfigurasjon
@@ -112,77 +95,42 @@ docker-compose up
 ### Backend (.env)
 
 ```
-ANTHROPIC_API_KEY=sk-ant-...   # Din Anthropic API-nøkkel
+ANTHROPIC_API_KEY=sk-ant-...   # Din Anthropic API-nøkkel (påkrevd)
 PORT=3001                       # Backend port
 DOCS_PATH=../docs               # Sti til dokumenter
 ```
 
-### Whisper-klient (.env)
+### Assistent (docs/_config.md)
 
-```
-WHISPER_SERVER=ws://localhost:9090  # WhisperLive server
-BACKEND_SERVER=ws://localhost:3001/ws  # Backend WebSocket
-```
+```markdown
+## Kontekst
+Du er en rådgiver for...
 
-### Pause-deteksjon
+## Målgruppe
+Svarene er myntet på...
 
-I `backend/server.js` kan du justere:
-
-```javascript
-this.silenceThreshold = 2500;  // 2.5 sek stillhet = spørsmål
-this.minBufferLength = 20;     // Min tegn før spørsmål vurderes
+## Prioriteringer
+1. Vær konkret
+2. ...
 ```
 
-## Uten GPU / WhisperLive
+## Nettleser-støtte
 
-Hvis du ikke har GPU, kan du:
+- ✅ Safari (anbefalt)
+- ✅ Chrome
+- ⚠️ Firefox (begrenset Web Speech API-støtte)
 
-1. **Bruke OpenAI Whisper API** (cloud-basert)
-2. **Kjøre WhisperLive på CPU** (tregt, men fungerer)
-3. **Manuell input** - skriv spørsmål direkte i frontend
+**Tips:** I Safari kan du gi permanent mikrofontilgang via Innstillinger → Nettsteder → Mikrofon → localhost:3000 → "Tillat"
 
-## Filstruktur
-
-```
-meeting-assistant/
-├── backend/
-│   ├── server.js          # Express + WebSocket server
-│   ├── whisper-client.js  # WhisperLive klient
-│   └── package.json
-├── frontend/
-│   ├── src/
-│   │   ├── App.jsx        # Hovedkomponent
-│   │   └── main.jsx
-│   └── package.json
-├── docs/                   # Dine dokumenter (.md, .txt)
-├── docker-compose.yml
-└── README.md
-```
-
-## API Endepunkter
+## API
 
 ### REST
-
 - `GET /api/health` - Helsesjekk
-- `GET /api/docs` - Liste lastede dokumenter
+- `GET /api/docs` - Liste dokumenter
 - `POST /api/reload-docs` - Last dokumenter på nytt
+- `POST /api/summary` - Generer møtesammendrag
 
 ### WebSocket (/ws)
-
-**Innkommende meldinger:**
-- `{ type: 'transcription', text: '...' }` - Ny transkripsjon
-- `{ type: 'force_answer' }` - Trigger umiddelbart svar
-- `{ type: 'clear_buffer' }` - Tøm transkripsjonsbuffer
-
-**Utgående meldinger:**
-- `{ type: 'init', docsCount, buffer }` - Initialstatus
-- `{ type: 'transcription', text }` - Oppdatert buffer
-- `{ type: 'thinking' }` - Claude prosesserer
-- `{ type: 'answer', question, answer }` - Svar fra Claude
-
-## Tips
-
-1. **Plasser MacBook nær taleren** for bedre lydkvalitet
-2. **Bruk ekstern mikrofon** for støyete omgivelser
-3. **Hold dokumentene oppdatert** - bruk `/api/reload-docs` etter endringer
-4. **Test først** med kort setninger før møtet
+- `transcription` - Ny tale
+- `force_answer` - Trigger svar
+- `clear_buffer` - Tøm buffer
